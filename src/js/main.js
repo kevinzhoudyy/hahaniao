@@ -538,7 +538,7 @@
     src.connect(bp); bp.connect(g); g.connect(masterGain);
     src.start(t); src.stop(t + 0.10);
     // 自己发声时短暂屏蔽检测，防自激
-    duckUntil = performance.now() + 150;
+    duckUntil = performance.now() + 120;
   }
 
   const BASS_NOTES = [98, 110, 123.47, 98, 87.31, 98, 123.47, 130.81];
@@ -597,7 +597,8 @@
   // 只统计 500-3000Hz 的人声频段，低频 BGM 天然进不来
   const MIC_MIN_HZ = 500, MIC_MAX_HZ = 3000;
   let prevBand = 0, baseBand = 8, lastVoiceMs = 0;
-  let aboveSince = 0, onsetRise = 0;
+  let aboveSince = 0, onsetRise = 0, onsetPeak = 0;
+  let pendingFlap = false, pendingSince = 0;
 
   // 灵敏度三档：阈值下限 / 发声判定系数 / 起音幅度倍数
   const SENS_LEVELS = ['low', 'mid', 'high'];
@@ -623,6 +624,10 @@
 
   function micUpdate() {
     if (!micOn || !analyser) return;
+
+    // 真正待机时清掉排队输入（死亡态除外，允许发声重开）
+    if (G.idle && !G.dead) pendingFlap = false;
+
     const band = bandLevel();
     if (levelBar) levelBar.style.width = Math.min(100, band * 0.9) + '%';
 
@@ -630,28 +635,49 @@
     baseBand = Math.max(3, Math.min(30, baseBand));
 
     const S = SENS[SENS_LEVELS[sensIdx]];
-    const th = Math.max(S.thMin, baseBand * 1.5 + 14);
+    // 下坠越快，越愿意响应
+    const falling = (!G.idle && !G.dead && G.bird.vy > 260);
+    let th = Math.max(S.thMin, baseBand * 1.5 + 14);
+    if (falling) th *= 0.85;
     G.voicing = band > th * S.voice;
 
     const nowMs = performance.now();
     if (nowMs < duckUntil) { prevBand = band; aboveSince = 0; return; }
 
-    // 记录起音起点：能量第一次跨过阈值的那一帧
+    // 记录起音起点与峰值：能量第一次跨过阈值的那一帧
     if (band > th) {
-      if (aboveSince === 0) { aboveSince = nowMs; onsetRise = prevBand; }
+      if (aboveSince === 0) { aboveSince = nowMs; onsetRise = prevBand; onsetPeak = band; }
+      else if (band > onsetPeak) onsetPeak = band;
     } else {
       aboveSince = 0;
     }
-    // 必须持续 80ms，过滤敲击、咔哒之类的瞬时噪音
-    const sustained = aboveSince > 0 && (nowMs - aboveSince) >= 80;
 
-    if ((!G.idle || G.dead) && sustained && band > onsetRise * S.rise && nowMs - lastVoiceMs > 160) {
-      lastVoiceMs = nowMs;
-      aboveSince = 0;
-      flap(1);
-      if (levelBar) {
-        levelBar.classList.add('hit');
-        setTimeout(() => levelBar && levelBar.classList.remove('hit'), 90);
+    // 下坠时只需 40ms，平时 50ms（原 80ms）
+    const minSustain = falling ? 40 : 50;
+    const sustained = aboveSince > 0 && (nowMs - aboveSince) >= minSustain;
+    const strongRise = onsetPeak > onsetRise * S.rise;
+    const canFlap = (!G.idle || G.dead);
+
+    // 先入队，不丢弃冷却期里的“哈”
+    if (canFlap && sustained && strongRise && !pendingFlap) {
+      pendingFlap = true;
+      pendingSince = nowMs;
+    }
+
+    // 冷却一结束就兑现排队输入（220ms 内有效）
+    const cooldown = falling ? 100 : 120;
+    if (pendingFlap) {
+      if (nowMs - pendingSince > 220) {
+        pendingFlap = false;
+      } else if (nowMs - lastVoiceMs > cooldown) {
+        pendingFlap = false;
+        lastVoiceMs = nowMs;
+        aboveSince = 0;
+        flap(1);
+        if (levelBar) {
+          levelBar.classList.add('hit');
+          setTimeout(() => levelBar && levelBar.classList.remove('hit'), 90);
+        }
       }
     }
     prevBand = band;
