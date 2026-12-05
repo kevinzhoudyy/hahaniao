@@ -1,0 +1,33 @@
+*{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#0d111c;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  canvas{display:block}
+  #mic{
+    position:fixed;top:18px;right:18px;z-index:10;
+    padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.08);color:#e8eefc;font-size:13px;letter-spacing:.5px;
+    cursor:pointer;backdrop-filter:blur(10px);transition:all .2s;font-family:inherit;
+  }
+  #mic:hover{background:rgba(255,255,255,.18)}
+  #mic.on{background:rgba(255,110,86,.85);border-color:rgba(255,170,130,.9);color:#fff}
+  #mic .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff6b5a;
+    margin-right:7px;vertical-align:0.5px;box-shadow:0 0 8px #ff6b5a}
+  #mic.on .dot{background:#fff;box-shadow:0 0 12px #fff}
+  #level{position:fixed;top:60px;right:18px;width:132px;height:7px;border-radius:4px;
+    background:rgba(255,255,255,.12);overflow:hidden;display:none;z-index:10}
+  #level.show{display:block}
+  #levelBar{width:0%;height:100%;background:linear-gradient(90deg,#ffd166,#ff5c7a);
+    transition:width .05s linear;border-radius:4px}
+  #levelBar.hit{background:#ffffff;box-shadow:0 0 12px #fff}
+  #bgm{position:fixed;bottom:18px;right:18px;z-index:10;
+    padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.08);color:#e8eefc;font-size:13px;letter-spacing:.5px;
+    cursor:pointer;backdrop-filter:blur(10px);transition:all .2s;font-family:inherit}
+  #bgm:hover{background:rgba(255,255,255,.18)}
+  #bgm.off{opacity:.45}
+  #mode{position:fixed;bottom:18px;left:18px;z-index:10;
+    padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.08);color:#e8eefc;font-size:13px;letter-spacing:.5px;
+    cursor:pointer;backdrop-filter:blur(10px);transition:all .2s;font-family:inherit}
+  #mode:hover{background:rgba(255,255,255,.18)}
