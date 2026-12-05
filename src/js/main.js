@@ -597,6 +597,17 @@
   // 只统计 500-3000Hz 的人声频段，低频 BGM 天然进不来
   const MIC_MIN_HZ = 500, MIC_MAX_HZ = 3000;
   let prevBand = 0, baseBand = 8, lastVoiceMs = 0;
+  let aboveSince = 0, onsetRise = 0;
+
+  // 灵敏度三档：阈值下限 / 发声判定系数 / 起音幅度倍数
+  const SENS_LEVELS = ['low', 'mid', 'high'];
+  const SENS_LABEL = { low: '低', mid: '中', high: '高' };
+  const SENS = {
+    low:  { thMin: 34, voice: 0.75, rise: 1.75 },
+    mid:  { thMin: 24, voice: 0.65, rise: 1.45 },
+    high: { thMin: 17, voice: 0.55, rise: 1.30 }
+  };
+  let sensIdx = 1; // 默认“中”
 
   function bandLevel() {
     analyser.getByteFrequencyData(byteFreq);
@@ -618,14 +629,25 @@
     if (band < baseBand + 12) baseBand = baseBand * 0.985 + band * 0.015;
     baseBand = Math.max(3, Math.min(30, baseBand));
 
-    const th = baseBand * 1.3 + 10;
-    G.voicing = band > th * 0.5;
+    const S = SENS[SENS_LEVELS[sensIdx]];
+    const th = Math.max(S.thMin, baseBand * 1.5 + 14);
+    G.voicing = band > th * S.voice;
 
     const nowMs = performance.now();
-    if (nowMs < duckUntil) { prevBand = band; return; }
+    if (nowMs < duckUntil) { prevBand = band; aboveSince = 0; return; }
 
-    if ((!G.idle || G.dead) && band > th && band > prevBand * 1.15 && nowMs - lastVoiceMs > 160) {
+    // 记录起音起点：能量第一次跨过阈值的那一帧
+    if (band > th) {
+      if (aboveSince === 0) { aboveSince = nowMs; onsetRise = prevBand; }
+    } else {
+      aboveSince = 0;
+    }
+    // 必须持续 80ms，过滤敲击、咔哒之类的瞬时噪音
+    const sustained = aboveSince > 0 && (nowMs - aboveSince) >= 80;
+
+    if ((!G.idle || G.dead) && sustained && band > onsetRise * S.rise && nowMs - lastVoiceMs > 160) {
       lastVoiceMs = nowMs;
+      aboveSince = 0;
       flap(1);
       if (levelBar) {
         levelBar.classList.add('hit');
@@ -634,6 +656,13 @@
     }
     prevBand = band;
   }
+
+  const sensBtn = document.getElementById('sens');
+  sensBtn.addEventListener('click', () => {
+    sensIdx = (sensIdx + 1) % SENS_LEVELS.length;
+    sensBtn.textContent = '灵敏度：' + SENS_LABEL[SENS_LEVELS[sensIdx]];
+    sensBtn.blur();
+  });
 
   // ---------- 模式 ----------
   const modeBtn = document.getElementById('mode');

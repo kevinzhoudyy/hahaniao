@@ -31,3 +31,8 @@
     background:rgba(255,255,255,.08);color:#e8eefc;font-size:13px;letter-spacing:.5px;
     cursor:pointer;backdrop-filter:blur(10px);transition:all .2s;font-family:inherit}
   #mode:hover{background:rgba(255,255,255,.18)}
+#sens{position:fixed;bottom:18px;left:150px;z-index:10;
+  padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.08);color:#e8eefc;font-size:13px;letter-spacing:.5px;
+  cursor:pointer;backdrop-filter:blur(10px);transition:all .2s;font-family:inherit}
+#sens:hover{background:rgba(255,255,255,.18)}
